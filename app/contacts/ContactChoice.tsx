@@ -20,6 +20,8 @@ type UploadedFile = {
   url: string;
 };
 
+type CloudinaryResourceType = "image" | "raw";
+
 const methodLabels: Record<ContactMethod, string> = {
   email: "Имейл",
   viber: "Viber",
@@ -34,6 +36,10 @@ const courseOptions = [
   "Магистър",
   "Друго",
 ];
+
+function getCloudinaryResourceType(file: File): CloudinaryResourceType {
+  return file.type.startsWith("image/") ? "image" : "raw";
+}
 
 export default function ContactChoice() {
   const [method, setMethod] = useState<ContactMethod>("email");
@@ -74,6 +80,7 @@ export default function ContactChoice() {
 
     return Promise.all(
       files.map(async (file) => {
+        const resourceType = getCloudinaryResourceType(file);
         const uploadData = new FormData();
         uploadData.append("file", file);
         uploadData.append("api_key", signature.apiKey);
@@ -82,7 +89,7 @@ export default function ContactChoice() {
         uploadData.append("timestamp", String(signature.timestamp));
 
         const response = await fetch(
-          `https://api.cloudinary.com/v1_1/${signature.cloudName}/auto/upload`,
+          `https://api.cloudinary.com/v1_1/${signature.cloudName}/${resourceType}/upload`,
           {
             method: "POST",
             body: uploadData,
