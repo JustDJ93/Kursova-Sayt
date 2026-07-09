@@ -6,6 +6,23 @@ export const runtime = "nodejs";
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
+type UploadedFile = {
+  bytes?: number;
+  name: string;
+  url: string;
+};
+
+type ContactPayload = {
+  course: string;
+  deadline: string;
+  details: string;
+  email: string;
+  files: UploadedFile[];
+  name: string;
+  phone: string;
+  subject: string;
+};
+
 function requiredEnv(name: string) {
   const value = process.env[name];
 
@@ -53,6 +70,7 @@ async function sendNotificationEmail({
   subject,
   deadline,
   details,
+  files,
   attachment,
 }: {
   name: string;
@@ -62,6 +80,7 @@ async function sendNotificationEmail({
   subject: string;
   deadline: string;
   details: string;
+  files: UploadedFile[];
   attachment: {
     filename: string;
     content: Buffer;
@@ -81,6 +100,17 @@ async function sendNotificationEmail({
 
   const to = process.env.CONTACT_TO_EMAIL || requiredEnv("SMTP_USER");
   const from = process.env.SMTP_FROM || requiredEnv("SMTP_USER");
+  const fileLines =
+    files.length > 0
+      ? files.map((file, index) => {
+          const size = file.bytes
+            ? ` (${(file.bytes / 1024 / 1024).toFixed(2)} MB)`
+            : "";
+
+          return `${index + 1}. ${file.name}${size}: ${file.url}`;
+        })
+      : [];
+
   const text = [
     "Ново запитване от сайта",
     "",
@@ -94,9 +124,11 @@ async function sendNotificationEmail({
     "Кратко описание:",
     details || "Не е попълнено.",
     "",
-    attachment
-      ? `Файл: ${attachment.filename} е прикачен към този имейл.`
-      : "Файл: няма прикачен файл.",
+    files.length > 0
+      ? ["Файлове:", ...fileLines].join("\n")
+      : attachment
+        ? `Файл: ${attachment.filename} е прикачен към този имейл.`
+        : "Файлове: няма прикачени файлове.",
   ].join("\n");
 
   await transporter.sendMail({
@@ -109,46 +141,92 @@ async function sendNotificationEmail({
   });
 }
 
+async function getContactPayload(request: Request): Promise<{
+  attachment: {
+    filename: string;
+    content: Buffer;
+    contentType: string;
+  } | null;
+  payload: ContactPayload;
+}> {
+  const contentType = request.headers.get("content-type") || "";
+
+  if (contentType.includes("application/json")) {
+    const body = await request.json();
+    const selectedCourse = String(body.course || "").trim();
+    const customCourse = String(body.customCourse || "").trim();
+
+    return {
+      attachment: null,
+      payload: {
+        course: selectedCourse === "Друго" ? customCourse : selectedCourse,
+        deadline: String(body.deadline || "").trim(),
+        details: String(body.details || "").trim(),
+        email: String(body.email || "").trim(),
+        files: Array.isArray(body.files)
+          ? body.files
+              .map((file: Partial<UploadedFile>) => ({
+                bytes: Number(file.bytes || 0),
+                name: String(file.name || "Файл").trim(),
+                url: String(file.url || "").trim(),
+              }))
+              .filter((file: UploadedFile) => file.url)
+          : [],
+        name: String(body.name || "").trim(),
+        phone: String(body.phone || "").trim(),
+        subject: String(body.subject || "").trim(),
+      },
+    };
+  }
+
+  const formData = await request.formData();
+  const selectedCourse = getText(formData, "course");
+  const customCourse = getText(formData, "customCourse");
+  const attachment = formData.get("attachment");
+  let emailAttachment: {
+    filename: string;
+    content: Buffer;
+    contentType: string;
+  } | null = null;
+
+  if (attachment instanceof File && attachment.size > 0) {
+    if (attachment.size > MAX_FILE_SIZE) {
+      throw new Error("Файлът е прекалено голям. Максималният размер е 4 MB.");
+    }
+
+    emailAttachment = {
+      filename: attachment.name || "attachment",
+      content: Buffer.from(await attachment.arrayBuffer()),
+      contentType: attachment.type || "application/octet-stream",
+    };
+  }
+
+  return {
+    attachment: emailAttachment,
+    payload: {
+      course: selectedCourse === "Друго" ? customCourse : selectedCourse,
+      deadline: getText(formData, "deadline"),
+      details: getText(formData, "details"),
+      email: getText(formData, "email"),
+      files: [],
+      name: getText(formData, "name"),
+      phone: getText(formData, "phone"),
+      subject: getText(formData, "subject"),
+    },
+  };
+}
+
 export async function POST(request: Request) {
   try {
-    const formData = await request.formData();
-    const name = getText(formData, "name");
-    const email = getText(formData, "email");
-    const phone = getText(formData, "phone");
-    const selectedCourse = getText(formData, "course");
-    const customCourse = getText(formData, "customCourse");
-    const course = selectedCourse === "Друго" ? customCourse : selectedCourse;
-    const subject = getText(formData, "subject");
-    const deadline = getText(formData, "deadline");
-    const details = getText(formData, "details");
-    const attachment = formData.get("attachment");
+    const { attachment, payload } = await getContactPayload(request);
+    const { course, deadline, details, email, files, name, phone, subject } =
+      payload;
 
     if (!name || !email || !course || !subject || !deadline) {
       return NextResponse.json(
         { error: "Моля, попълнете всички задължителни полета." },
         { status: 400 }
       );
-    }
-
-    let emailAttachment: {
-      filename: string;
-      content: Buffer;
-      contentType: string;
-    } | null = null;
-
-    if (attachment instanceof File && attachment.size > 0) {
-      if (attachment.size > MAX_FILE_SIZE) {
-        return NextResponse.json(
-          { error: "Файлът е прекалено голям. Максималният размер е 4 MB." },
-          { status: 400 }
-        );
-      }
-
-      emailAttachment = {
-        filename: attachment.name || "attachment",
-        content: Buffer.from(await attachment.arrayBuffer()),
-        contentType: attachment.type || "application/octet-stream",
-      };
     }
 
     await sendNotificationEmail({
@@ -159,7 +237,8 @@ export async function POST(request: Request) {
       subject,
       deadline,
       details,
-      attachment: emailAttachment,
+      files,
+      attachment,
     });
 
     try {

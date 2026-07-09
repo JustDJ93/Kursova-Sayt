@@ -820,6 +820,17 @@ a {
   white-space: nowrap;
 }
 
+.file-field__list {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.76rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .form-note,
 .quick-contact p {
   margin: 0;

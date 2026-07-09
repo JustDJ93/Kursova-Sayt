@@ -6,7 +6,19 @@ import { contactContent } from "../content";
 type ContactMethod = "email" | "viber" | "whatsapp";
 type SubmitState = "idle" | "sending" | "success" | "error";
 
-const MAX_UPLOAD_SIZE = 4 * 1024 * 1024;
+type CloudinarySignature = {
+  apiKey: string;
+  cloudName: string;
+  folder: string;
+  signature: string;
+  timestamp: number;
+};
+
+type UploadedFile = {
+  bytes: number;
+  name: string;
+  url: string;
+};
 
 const methodLabels: Record<ContactMethod, string> = {
   email: "Имейл",
@@ -26,7 +38,7 @@ const courseOptions = [
 export default function ContactChoice() {
   const [method, setMethod] = useState<ContactMethod>("email");
   const [course, setCourse] = useState("");
-  const [fileName, setFileName] = useState("");
+  const [fileNames, setFileNames] = useState<string[]>([]);
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const [submitMessage, setSubmitMessage] = useState("");
 
@@ -40,6 +52,59 @@ export default function ContactChoice() {
     return `viber://chat?number=%2B${contactContent.phoneE164}&text=${message}`;
   }, []);
 
+  async function getCloudinarySignature() {
+    const response = await fetch("/api/cloudinary-signature", {
+      method: "POST",
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Файловете не могат да бъдат качени.");
+    }
+
+    return result as CloudinarySignature;
+  }
+
+  async function uploadFiles(files: File[]) {
+    if (files.length === 0) {
+      return [];
+    }
+
+    const signature = await getCloudinarySignature();
+
+    return Promise.all(
+      files.map(async (file) => {
+        const uploadData = new FormData();
+        uploadData.append("file", file);
+        uploadData.append("api_key", signature.apiKey);
+        uploadData.append("folder", signature.folder);
+        uploadData.append("signature", signature.signature);
+        uploadData.append("timestamp", String(signature.timestamp));
+
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${signature.cloudName}/auto/upload`,
+          {
+            method: "POST",
+            body: uploadData,
+          }
+        );
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error?.message || `Файлът "${file.name}" не беше качен.`
+          );
+        }
+
+        return {
+          bytes: result.bytes || file.size,
+          name: file.name,
+          url: result.secure_url,
+        } satisfies UploadedFile;
+      })
+    );
+  }
+
   async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitState("sending");
@@ -47,20 +112,34 @@ export default function ContactChoice() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const attachment = formData.get("attachment");
-
-    if (attachment instanceof File && attachment.size > MAX_UPLOAD_SIZE) {
-      setSubmitState("error");
-      setSubmitMessage(
-        "Файлът е прекалено голям. Максималният размер за изпращане през сайта е 4 MB."
-      );
-      return;
-    }
+    const files = Array.from(formData.getAll("attachments")).filter(
+      (file): file is File => file instanceof File && file.size > 0
+    );
 
     try {
+      setSubmitMessage(
+        files.length > 0 ? "Качване на файловете..." : "Изпращане..."
+      );
+      const uploadedFiles = await uploadFiles(files);
+      const selectedCourse = String(formData.get("course") || "");
+      const customCourse = String(formData.get("customCourse") || "");
+
       const response = await fetch("/api/contact", {
         method: "POST",
-        body: formData,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          course: selectedCourse,
+          customCourse,
+          deadline: String(formData.get("deadline") || ""),
+          details: String(formData.get("details") || ""),
+          email: String(formData.get("email") || ""),
+          files: uploadedFiles,
+          name: String(formData.get("name") || ""),
+          phone: String(formData.get("phone") || ""),
+          subject: String(formData.get("subject") || ""),
+        }),
       });
       const contentType = response.headers.get("content-type") || "";
       const result = contentType.includes("application/json")
@@ -82,7 +161,7 @@ export default function ContactChoice() {
 
       form.reset();
       setCourse("");
-      setFileName("");
+      setFileNames([]);
       setSubmitState("success");
       setSubmitMessage("Запитването е изпратено успешно.");
     } catch (error) {
@@ -160,20 +239,28 @@ export default function ContactChoice() {
             <label className="file-field">
               <span>Файл или изображение</span>
               <input
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar,.png,.jpg,.jpeg"
                 className="file-field__input"
-                name="attachment"
+                multiple
+                name="attachments"
                 onChange={(event) =>
-                  setFileName(event.target.files?.[0]?.name || "")
+                  setFileNames(
+                    Array.from(event.target.files || []).map((file) => file.name)
+                  )
                 }
                 type="file"
               />
               <span className="file-field__control">
                 <span className="file-field__button">Избери файл</span>
                 <span className="file-field__name">
-                  {fileName || "Няма избран файл"}
+                  {fileNames.length > 0
+                    ? `${fileNames.length} избрани файла`
+                    : "Няма избрани файлове"}
                 </span>
               </span>
+              {fileNames.length > 0 ? (
+                <span className="file-field__list">{fileNames.join(", ")}</span>
+              ) : null}
             </label>
             <p className="contact-email-text">{contactContent.email}</p>
           </div>
@@ -186,8 +273,8 @@ export default function ContactChoice() {
             />
           </label>
           <p className="form-note">
-            Полетата, отбелязани с *, са задължителни. Прикаченият файл се
-            изпраща директно като attachment към имейла.
+            Полетата, отбелязани с *, са задължителни. Файловете се качват
+            защитено и в запитването получавам директни линкове към тях.
           </p>
           {submitMessage ? (
             <p className={`form-status form-status--${submitState}`}>
