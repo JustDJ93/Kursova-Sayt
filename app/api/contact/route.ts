@@ -4,7 +4,7 @@ import nodemailer from "nodemailer";
 
 export const runtime = "nodejs";
 
-const MAX_FILE_SIZE = 15 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 function requiredEnv(name: string) {
   const value = process.env[name];
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
     if (attachment instanceof File && attachment.size > 0) {
       if (attachment.size > MAX_FILE_SIZE) {
         return NextResponse.json(
-          { error: "Файлът е прекалено голям. Максималният размер е 15 MB." },
+          { error: "Файлът е прекалено голям. Максималният размер е 4 MB." },
           { status: 400 }
         );
       }

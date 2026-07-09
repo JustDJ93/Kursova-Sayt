@@ -6,6 +6,8 @@ import { contactContent } from "../content";
 type ContactMethod = "email" | "viber" | "whatsapp";
 type SubmitState = "idle" | "sending" | "success" | "error";
 
+const MAX_UPLOAD_SIZE = 4 * 1024 * 1024;
+
 const methodLabels: Record<ContactMethod, string> = {
   email: "Имейл",
   viber: "Viber",
@@ -45,16 +47,37 @@ export default function ContactChoice() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const attachment = formData.get("attachment");
+
+    if (attachment instanceof File && attachment.size > MAX_UPLOAD_SIZE) {
+      setSubmitState("error");
+      setSubmitMessage(
+        "Файлът е прекалено голям. Максималният размер за изпращане през сайта е 4 MB."
+      );
+      return;
+    }
 
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         body: formData,
       });
-      const result = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const result = contentType.includes("application/json")
+        ? await response.json()
+        : { error: await response.text() };
 
       if (!response.ok) {
-        throw new Error(result.error || "Запитването не беше изпратено.");
+        const rawMessage = result.error || "";
+        const isLargeRequest = rawMessage
+          .toLowerCase()
+          .includes("request entity too large");
+
+        throw new Error(
+          isLargeRequest
+            ? "Файлът е прекалено голям. Моля, изпратете файл до 4 MB или се свържете през Viber/WhatsApp."
+            : rawMessage || "Запитването не беше изпратено."
+        );
       }
 
       form.reset();
