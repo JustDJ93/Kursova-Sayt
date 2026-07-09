@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="420" viewBox="0 0 320 420" role="img" aria-label="Примерен отзив 2">
+  <rect width="320" height="420" rx="18" fill="#eef3f8"/>
+  <rect x="24" y="26" width="148" height="18" rx="9" fill="#b8c7d7"/>
+  <rect x="24" y="72" width="260" height="58" rx="17" fill="#dfe8f1"/>
+  <rect x="72" y="155" width="224" height="76" rx="19" fill="#d7e3f8"/>
+  <rect x="24" y="256" width="238" height="56" rx="17" fill="#dfe8f1"/>
+  <rect x="98" y="335" width="198" height="44" rx="17" fill="#d7e3f8"/>
+  <circle cx="270" cy="394" r="9" fill="#93a8c8"/>
+</svg>

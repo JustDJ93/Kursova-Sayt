@@ -1,0 +1,205 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+import { contactContent } from "../content";
+
+type ContactMethod = "email" | "viber" | "whatsapp";
+type SubmitState = "idle" | "sending" | "success" | "error";
+
+const methodLabels: Record<ContactMethod, string> = {
+  email: "Имейл",
+  viber: "Viber",
+  whatsapp: "WhatsApp",
+};
+
+const courseOptions = [
+  "1 курс",
+  "2 курс",
+  "3 курс",
+  "4 курс",
+  "Магистър",
+  "Друго",
+];
+
+export default function ContactChoice() {
+  const [method, setMethod] = useState<ContactMethod>("email");
+  const [course, setCourse] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [submitState, setSubmitState] = useState<SubmitState>("idle");
+  const [submitMessage, setSubmitMessage] = useState("");
+
+  const whatsappHref = useMemo(() => {
+    const message = encodeURIComponent(contactContent.whatsappMessage);
+    return `https://wa.me/${contactContent.phoneE164}?text=${message}`;
+  }, []);
+
+  const viberHref = useMemo(() => {
+    const message = encodeURIComponent(contactContent.viberMessage);
+    return `viber://chat?number=%2B${contactContent.phoneE164}&text=${message}`;
+  }, []);
+
+  async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitState("sending");
+    setSubmitMessage("");
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Запитването не беше изпратено.");
+      }
+
+      form.reset();
+      setCourse("");
+      setFileName("");
+      setSubmitState("success");
+      setSubmitMessage("Запитването е изпратено успешно.");
+    } catch (error) {
+      setSubmitState("error");
+      setSubmitMessage(
+        error instanceof Error
+          ? error.message
+          : "Запитването не беше изпратено. Моля, опитайте отново."
+      );
+    }
+  }
+
+  return (
+    <section className="contact-panel" aria-label="Избор на метод за контакт">
+      <div className="method-tabs" role="tablist" aria-label="Метод за контакт">
+        {(Object.keys(methodLabels) as ContactMethod[]).map((methodKey) => (
+          <button
+            aria-selected={method === methodKey}
+            className="method-tab"
+            key={methodKey}
+            onClick={() => setMethod(methodKey)}
+            role="tab"
+            type="button"
+          >
+            {methodLabels[methodKey]}
+          </button>
+        ))}
+      </div>
+
+      {method === "email" ? (
+        <form className="contact-form" onSubmit={handleEmailSubmit}>
+          <div className="form-grid">
+            <label>
+              Две имена *
+              <input name="name" required type="text" />
+            </label>
+            <label>
+              Имейл *
+              <input name="email" required type="email" />
+            </label>
+            <label>
+              Тел. номер
+              <input name="phone" type="tel" />
+            </label>
+            <label>
+              Курс *
+              <select
+                name="course"
+                onChange={(event) => setCourse(event.target.value)}
+                required
+                value={course}
+              >
+                <option value="">Изберете курс</option>
+                {courseOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {course === "Друго" ? (
+              <label>
+                Въведете курс *
+                <input name="customCourse" required type="text" />
+              </label>
+            ) : null}
+            <label>
+              Дисциплина *
+              <input name="subject" required type="text" />
+            </label>
+            <label>
+              Краен срок *
+              <input name="deadline" required type="date" />
+            </label>
+            <label className="file-field">
+              <span>Файл или изображение</span>
+              <input
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                className="file-field__input"
+                name="attachment"
+                onChange={(event) =>
+                  setFileName(event.target.files?.[0]?.name || "")
+                }
+                type="file"
+              />
+              <span className="file-field__control">
+                <span className="file-field__button">Избери файл</span>
+                <span className="file-field__name">
+                  {fileName || "Няма избран файл"}
+                </span>
+              </span>
+            </label>
+            <p className="contact-email-text">{contactContent.email}</p>
+          </div>
+          <label>
+            Кратко описание
+            <textarea
+              name="details"
+              placeholder="Опишете задачата, изискванията и какво трябва да се предаде."
+              rows={4}
+            />
+          </label>
+          <p className="form-note">
+            Полетата, отбелязани с *, са задължителни. Прикаченият файл се
+            изпраща директно като attachment към имейла.
+          </p>
+          {submitMessage ? (
+            <p className={`form-status form-status--${submitState}`}>
+              {submitMessage}
+            </p>
+          ) : null}
+          <button
+            className="submit-button"
+            disabled={submitState === "sending"}
+            type="submit"
+          >
+            {submitState === "sending" ? "Изпращане..." : "Изпрати по имейл"}
+          </button>
+        </form>
+      ) : null}
+
+      {method === "viber" ? (
+        <div className="quick-contact">
+          <h2>Запитване през Viber</h2>
+          <p className="quick-contact__phone">{contactContent.phoneDisplay}</p>
+          <a className="submit-button" href={viberHref}>
+            Отвори Viber
+          </a>
+        </div>
+      ) : null}
+
+      {method === "whatsapp" ? (
+        <div className="quick-contact">
+          <h2>Запитване през WhatsApp</h2>
+          <p className="quick-contact__phone">{contactContent.phoneDisplay}</p>
+          <a className="submit-button" href={whatsappHref} rel="noreferrer" target="_blank">
+            Отвори WhatsApp
+          </a>
+        </div>
+      ) : null}
+    </section>
+  );
+}
