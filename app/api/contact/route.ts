@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { getGoogleAuth, requiredEnv } from "../drive";
 
 export const runtime = "nodejs";
 
@@ -23,33 +24,13 @@ type ContactPayload = {
   subject: string;
 };
 
-function requiredEnv(name: string) {
-  const value = process.env[name];
-
-  if (!value) {
-    throw new Error(`Missing environment variable: ${name}`);
-  }
-
-  return value;
-}
-
 function getText(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getGoogleAuth() {
-  return new google.auth.GoogleAuth({
-    credentials: {
-      client_email: requiredEnv("GOOGLE_CLIENT_EMAIL"),
-      private_key: requiredEnv("GOOGLE_PRIVATE_KEY").replace(/\\n/g, "\n"),
-    },
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-}
-
 async function appendContactToSheet(name: string, email: string, phone: string) {
-  const auth = getGoogleAuth();
+  const auth = getGoogleAuth(["https://www.googleapis.com/auth/spreadsheets"]);
   const sheets = google.sheets({ version: "v4", auth });
 
   await sheets.spreadsheets.values.append({

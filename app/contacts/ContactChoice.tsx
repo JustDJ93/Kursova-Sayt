@@ -6,12 +6,10 @@ import { contactContent } from "../content";
 type ContactMethod = "email" | "viber" | "whatsapp";
 type SubmitState = "idle" | "sending" | "success" | "error";
 
-type CloudinarySignature = {
-  apiKey: string;
-  cloudName: string;
-  folder: string;
-  signature: string;
-  timestamp: number;
+type DriveFolder = {
+  folderId: string;
+  folderName: string;
+  folderUrl: string;
 };
 
 type UploadedFile = {
@@ -19,8 +17,6 @@ type UploadedFile = {
   name: string;
   url: string;
 };
-
-type CloudinaryResourceType = "image" | "raw";
 
 const methodLabels: Record<ContactMethod, string> = {
   email: "Имейл",
@@ -36,10 +32,6 @@ const courseOptions = [
   "Магистър",
   "Друго",
 ];
-
-function getCloudinaryResourceType(file: File): CloudinaryResourceType {
-  return file.type.startsWith("image/") ? "image" : "raw";
-}
 
 export default function ContactChoice() {
   const [method, setMethod] = useState<ContactMethod>("email");
@@ -58,58 +50,87 @@ export default function ContactChoice() {
     return `viber://chat?number=%2B${contactContent.phoneE164}&text=${message}`;
   }, []);
 
-  async function getCloudinarySignature() {
-    const response = await fetch("/api/cloudinary-signature", {
+  async function createDriveFolder(formData: FormData) {
+    const response = await fetch("/api/drive-folder", {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: String(formData.get("name") || ""),
+        subject: String(formData.get("subject") || ""),
+      }),
     });
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || "Файловете не могат да бъдат качени.");
+      throw new Error(result.error || "Папката за файловете не може да бъде създадена.");
     }
 
-    return result as CloudinarySignature;
+    return result as DriveFolder;
   }
 
-  async function uploadFiles(files: File[]) {
+  async function createDriveUploadSession(folderId: string, file: File) {
+    const response = await fetch("/api/drive-upload-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        folderId,
+        mimeType: file.type || "application/octet-stream",
+        name: file.name,
+        size: file.size,
+      }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || `Файлът "${file.name}" не може да бъде качен.`);
+    }
+
+    return String(result.uploadUrl || "");
+  }
+
+  async function uploadFiles(formData: FormData, files: File[]) {
     if (files.length === 0) {
       return [];
     }
 
-    const signature = await getCloudinarySignature();
-
-    return Promise.all(
+    const folder = await createDriveFolder(formData);
+    const uploadedFiles = await Promise.all(
       files.map(async (file) => {
-        const resourceType = getCloudinaryResourceType(file);
-        const uploadData = new FormData();
-        uploadData.append("file", file);
-        uploadData.append("api_key", signature.apiKey);
-        uploadData.append("folder", signature.folder);
-        uploadData.append("signature", signature.signature);
-        uploadData.append("timestamp", String(signature.timestamp));
+        const uploadUrl = await createDriveUploadSession(folder.folderId, file);
 
-        const response = await fetch(
-          `https://api.cloudinary.com/v1_1/${signature.cloudName}/${resourceType}/upload`,
-          {
-            method: "POST",
-            body: uploadData,
-          }
-        );
+        const response = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": file.type || "application/octet-stream",
+          },
+          body: file,
+        });
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            result.error?.message || `Файлът "${file.name}" не беше качен.`
-          );
+          throw new Error(result.error?.message || `Файлът "${file.name}" не беше качен.`);
         }
 
         return {
           bytes: result.bytes || file.size,
           name: file.name,
-          url: result.secure_url,
+          url: result.webViewLink || result.webContentLink || folder.folderUrl,
         } satisfies UploadedFile;
       })
     );
+
+    return [
+      {
+        bytes: 0,
+        name: `Папка с файловете: ${folder.folderName}`,
+        url: folder.folderUrl,
+      },
+      ...uploadedFiles,
+    ] satisfies UploadedFile[];
   }
 
   async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
@@ -127,7 +148,7 @@ export default function ContactChoice() {
       setSubmitMessage(
         files.length > 0 ? "Качване на файловете..." : "Изпращане..."
       );
-      const uploadedFiles = await uploadFiles(files);
+      const uploadedFiles = await uploadFiles(formData, files);
       const selectedCourse = String(formData.get("course") || "");
       const customCourse = String(formData.get("customCourse") || "");
 
