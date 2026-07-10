@@ -25,6 +25,7 @@ export async function POST(request: Request) {
     const client = await auth.getClient();
     const accessToken = await client.getAccessToken();
     const token = accessToken.token;
+    const origin = request.headers.get("origin");
 
     if (!token) {
       throw new Error("Google Drive access token was not returned.");
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json; charset=UTF-8",
+        ...(origin ? { Origin: origin } : {}),
         "X-Upload-Content-Length": String(size),
         "X-Upload-Content-Type": mimeType,
       },
