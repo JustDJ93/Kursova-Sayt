@@ -2,7 +2,7 @@ import { google } from "googleapis";
 import { NextResponse } from "next/server";
 import {
   buildDriveFolderUrl,
-  getGoogleAuth,
+  getDriveAuth,
   getParentDriveFolderId,
 } from "../drive";
 
@@ -19,7 +19,7 @@ function cleanFolderPart(value: unknown) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const auth = getGoogleAuth(["https://www.googleapis.com/auth/drive.file"]);
+    const auth = getDriveAuth(["https://www.googleapis.com/auth/drive"]);
     const drive = google.drive({ version: "v3", auth });
     const timestamp = new Date()
       .toISOString()

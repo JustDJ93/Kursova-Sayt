@@ -22,6 +22,21 @@ export function getGoogleAuth(scopes: string[]) {
   });
 }
 
+export function getDriveAuth(scopes: string[]) {
+  const clientId = process.env.GOOGLE_DRIVE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+  const refreshToken = process.env.GOOGLE_DRIVE_REFRESH_TOKEN;
+
+  if (clientId && clientSecret && refreshToken) {
+    const oauthClient = new google.auth.OAuth2(clientId, clientSecret);
+    oauthClient.setCredentials({ refresh_token: refreshToken });
+
+    return oauthClient;
+  }
+
+  return getGoogleAuth(scopes);
+}
+
 export function getParentDriveFolderId() {
   return process.env.GOOGLE_DRIVE_FOLDER_ID || DEFAULT_DRIVE_FOLDER_ID;
 }

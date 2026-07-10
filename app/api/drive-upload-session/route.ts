@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getGoogleAuth } from "../drive";
+import { getDriveAuth } from "../drive";
 
 export const runtime = "nodejs";
 
@@ -21,8 +21,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const auth = getGoogleAuth(["https://www.googleapis.com/auth/drive.file"]);
-    const client = await auth.getClient();
+    const auth = getDriveAuth(["https://www.googleapis.com/auth/drive"]);
+    const client = "getClient" in auth ? await auth.getClient() : auth;
     const accessToken = await client.getAccessToken();
     const token = accessToken.token;
     const origin = request.headers.get("origin");
