@@ -3,12 +3,16 @@ import { pageContent } from "../content";
 export type ReviewImage = {
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
 };
 
 type CloudinaryResource = {
   secure_url: string;
   public_id: string;
   created_at?: string;
+  width?: number;
+  height?: number;
 };
 
 type CloudinaryResponse = {
@@ -54,17 +58,22 @@ export async function getReviewImages(): Promise<ReviewImage[]> {
 
   const data = (await response.json()) as CloudinaryResponse;
   const resources = data.resources || [];
+  const reviewResources = resources.filter((resource) =>
+    resource.public_id.startsWith("reviews/")
+  );
 
-  if (resources.length === 0) {
+  if (reviewResources.length === 0) {
     return pageContent.reviewImages;
   }
 
-  return resources
+  return reviewResources
     .sort((first, second) =>
       (second.created_at || "").localeCompare(first.created_at || "")
     )
     .map((resource, index) => ({
       src: resource.secure_url,
       alt: `Отзив от клиент ${index + 1}`,
+      width: resource.width,
+      height: resource.height,
     }));
 }

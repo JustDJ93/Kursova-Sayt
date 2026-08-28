@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Cormorant_Garamond, Nunito_Sans, Zen_Antique_Soft } from "next/font/google";
 import "./globals.css";
 
@@ -21,8 +23,17 @@ const nunitoSans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Dash Services",
-  description: "Single page services showcase built with Next.js",
+  metadataBase: new URL("https://uchebnapomosht.bg"),
+  title: "Учебна помощ | Курсови, дипломни работи, реферати и изпити",
+  description:
+    "Помощ за студенти при курсови работи, дипломни работи, изпити, реферати, есета, презентации, казуси и задачи по различни дисциплини.",
+  openGraph: {
+    title: "Учебна помощ | Курсови, дипломни работи, реферати и изпити",
+    description:
+      "Помощ за студенти при курсови работи, дипломни работи, изпити, реферати, есета, презентации, казуси и задачи по различни дисциплини.",
+    locale: "bg_BG",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -37,6 +48,8 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         {children}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

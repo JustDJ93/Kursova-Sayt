@@ -46,7 +46,7 @@ a {
   height: 100dvh;
   min-height: 640px;
   overflow: hidden;
-  background-image: url("/images/graduation-background.jpg");
+  background-image: url("/images/graduation-background.webp");
   background-position: center;
   background-size: cover;
   isolation: isolate;
@@ -54,6 +54,13 @@ a {
 
 .reviews-page {
   height: auto;
+  min-height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.service-page {
+  height: 100dvh;
   min-height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
@@ -209,6 +216,14 @@ a {
   font-size: clamp(2rem, 2.7vw, 2.65rem);
   font-weight: var(--weight-text);
   line-height: 1.08;
+}
+
+.hero-subtitle {
+  max-width: 39rem;
+  margin: 1rem 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: clamp(0.98rem, 1.08vw, 1.2rem);
+  line-height: 1.42;
 }
 
 .discipline-carousel {
@@ -480,6 +495,174 @@ a {
   font-size: clamp(2.8rem, 4.2vw, 4.6rem);
   font-weight: var(--weight-display);
   line-height: 0.9;
+}
+
+.service-page-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(20rem, 0.9fr) minmax(22rem, 0.72fr);
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1.2rem, 3vw, 2.8rem);
+  align-items: start;
+  align-content: space-between;
+  width: min(82rem, calc(100vw - 4rem));
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 6.4rem 0 3rem;
+  color: #fff;
+  text-shadow: 0 0.14rem 0.85rem rgba(0, 0, 0, 0.5);
+}
+
+.service-page-copy {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  padding-top: clamp(1rem, 5vh, 4rem);
+}
+
+.service-page-copy h1 {
+  max-width: 38rem;
+  margin: 0;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-size: clamp(3.4rem, 5vw, 5.4rem);
+  font-weight: var(--weight-display);
+  line-height: 0.9;
+  letter-spacing: 0;
+}
+
+.service-page-intro {
+  max-width: 39rem;
+  margin: 1.2rem 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: clamp(1rem, 1.08vw, 1.18rem);
+  line-height: 1.5;
+}
+
+.service-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: center;
+  margin-top: 1.35rem;
+}
+
+.service-page-actions .request-button {
+  margin-top: 0;
+}
+
+.service-page-panel,
+.service-page-faq {
+  background:
+    linear-gradient(135deg, rgba(20, 25, 32, 0.66), rgba(20, 25, 32, 0.38)),
+    rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1.4rem 3.6rem rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+
+.service-page-panel {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  padding: 1.25rem 1.35rem;
+  margin-top: clamp(1rem, 5vh, 4rem);
+}
+
+.service-page-panel h2 {
+  margin: 0 0 0.9rem;
+  font-size: clamp(1.15rem, 1.3vw, 1.45rem);
+  font-weight: var(--weight-ui);
+  line-height: 1.08;
+}
+
+.service-page-faq h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 1.3vw, 1.45rem);
+  font-weight: var(--weight-ui);
+  line-height: 1.08;
+}
+
+.service-page-list {
+  display: grid;
+  gap: 0.65rem;
+  padding-left: 1.2rem;
+  margin: 0;
+}
+
+.service-page-list li {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.96rem;
+  line-height: 1.35;
+}
+
+.service-page-faq {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  padding: 1.2rem 1.35rem 1.35rem;
+  margin-top: 0;
+}
+
+.service-page-faq-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.faq-item {
+  padding: 0.95rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-sm);
+}
+
+.faq-item h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: var(--weight-ui);
+  line-height: 1.2;
+}
+
+.faq-item p {
+  margin: 0.55rem 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.service-page-service-nav {
+  position: fixed;
+  top: 4.45rem;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: center;
+  width: min(100% - 2rem, 46rem);
+  transform: translateX(-50%);
+}
+
+.related-service-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.35rem;
+  padding: 0 0.82rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.88rem;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-sm);
 }
 
 .reviews-grid {
@@ -1272,6 +1455,48 @@ a {
     padding: 4.6rem 0 2rem;
   }
 
+  .service-page {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .service-page-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    width: min(44rem, calc(100vw - 2rem));
+    min-height: 100dvh;
+    padding: 5rem 0 2rem;
+  }
+
+  .service-page-copy {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: start;
+    padding-top: 0;
+  }
+
+  .service-page-panel,
+  .service-page-faq,
+  .service-page-service-nav {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 0;
+  }
+
+  .service-page-service-nav {
+    position: static;
+    width: 100%;
+    transform: none;
+  }
+
+  .service-page-copy h1 {
+    font-size: clamp(2.8rem, 10vw, 4.2rem);
+  }
+
+  .faq-grid {
+    grid-template-columns: 1fr;
+  }
+
   .contact-copy h1 {
     font-size: clamp(3rem, 11vw, 4.6rem);
   }
@@ -1303,7 +1528,7 @@ a {
   }
 
   .service-content h2 {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0;
     font-size: 0.9rem;
   }
 
@@ -1389,12 +1614,30 @@ a {
   }
 
   .service-content h2 {
-    margin-bottom: 0.4rem;
+    margin-bottom: 0;
     font-size: 0.78rem;
   }
 
   .service-content p {
     font-size: 0.66rem;
+  }
+
+  .service-page-layout {
+    width: min(100% - 1.5rem, 36rem);
+    padding-top: 4.5rem;
+  }
+
+  .service-page-copy h1 {
+    font-size: clamp(2.4rem, 12vw, 3.35rem);
+  }
+
+  .service-page-intro {
+    font-size: 0.95rem;
+  }
+
+  .service-page-actions {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .arrow {
